@@ -1,0 +1,50 @@
+name: Build Android APK
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Calendar checks
+        run: |
+          mkdir -p build/checks
+          javac -encoding UTF-8 -d build/checks app/src/main/java/vn/lichdatviet/{LunarConverter,HolidayRepository,CalendarQuestions}.java checks/CalendarCheck.java checks/PreviewData.java
+          java -cp build/checks CalendarCheck
+          java -cp build/checks PreviewData
+          node checks/PreviewCheck.cjs
+      - run: bash gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LichDatViet-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure month navigation
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            python3 checks/android_perf.py
+            python3 checks/android_perf.py --large-font-emulator
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-performance
+          path: build/performance
+          if-no-files-found: warn

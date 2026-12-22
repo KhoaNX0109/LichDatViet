@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#103e35"><title>Lịch Đất Việt</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:var(--size)/1.35 var(--font);text-align:center}
+main{max-width:540px;margin:auto;padding:12px 16px 24px}button,select{background:var(--bg);color:var(--fg);font:inherit;font-weight:650;border:2px solid var(--fg);border-radius:18px;min-height:64px;cursor:pointer;width:100%;padding:8px 4px}button:hover,button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+section,main,header,.row{display:grid;gap:10px}section{background:var(--tint);border-radius:22px;padding:16px 10px}
+.row,header{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}header{font-weight:750}b{font-size:1.22em}
+strong{font:750 clamp(96px,32vw,144px)/1 var(--font);letter-spacing:-.04em}small{font-size:1em}button.on{color:var(--bg);background:var(--fg)}select{min-width:0;text-align:center}
+.pickers{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:6px}label{min-width:0}body.large .row,body.large header,body.large .pickers{grid-template-columns:1fr}p{margin:0}
+@media(max-width:355px){.row,header{grid-template-columns:1fr}}
+
+.tabs,.week,.days,.years,.nav{display:grid;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.week,.days{grid-template-columns:repeat(7,minmax(0,1fr))}
+.years,.nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tabs{border-radius:20px;background:var(--tint);padding:4px}
+.tabs button,.days button,.years button{border-color:transparent;background:var(--tint);padding:2px;min-width:0}
+.tabs button{font-size:min(1em,7vw)}
+button.on{color:var(--bg);background:var(--fg)}
+button:disabled{opacity:.45;cursor:default}
+.week{font-weight:700}
+.days button{border-radius:13px;position:relative}
+button.chosen{border-color:var(--fg)}
+.days .on:after{content:"";position:absolute;bottom:7px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--bg)}
+.now{background:var(--tint);border:0;line-height:1.45}
+.large .years{grid-template-columns:1fr}
+@media(max-width:350px){.days,.week{gap:2px}.tabs{gap:0}}
+
+.scene{aspect-ratio:3.55;border-radius:18px;background:center 54%/cover no-repeat url(data:image/png;base64,/*SCENE*/)}
+svg{vertical-align:middle}
+body{overflow-anchor:none}
+main{align-content:start;padding:12px 14px max(22px,env(safe-area-inset-bottom));gap:9px}
+button,select{border-width:1.5px;border-radius:15px}
+.tabs button{border-radius:13px}
+.tools{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}
+.scene{aspect-ratio:3.95}
+#speaker svg{transition:filter .18s,transform .18s;transform-origin:center;margin-right:5px}
+#speaker[aria-pressed=true] svg{transform:scale(1.24);filter:drop-shadow(0 0 4px #e79918);color:var(--accent)}
+.monthnav{grid-template-columns:64px 1fr 64px;align-items:center}
+.monthnav button{font-size:1.6em;background:var(--tint);border:0;line-height:1}
+.monthnav b{font-size:1.1em}
+.days{gap:2px;grid-auto-rows:minmax(64px,auto)}
+.days button{background:none;font-size:1.06em;line-height:1.15;font-weight:720;letter-spacing:-.02em;padding:0;border:2px solid transparent}
+.days button small{display:block;font-size:.7em;font-weight:520;margin-top:4px;letter-spacing:0}
+.days button:nth-child(7n){background:var(--tint);color:var(--accent)}
+.days button.chosen{border-color:var(--fg);background:var(--tint)}
+.days button.on,.days button.on:nth-child(7n){color:var(--bg);background:var(--fg)}
+.days .on:after{display:none}
+.week{border-bottom:1px solid var(--fg);padding-bottom:6px}
+.week span:last-child{color:var(--accent)}
+.details{background:var(--tint);border:0;padding:12px;line-height:1.5}
+/* Keep all seven columns even with the large serif preset. */
+main{min-width:0;grid-template-columns:minmax(0,1fr)}
+.tabs button,.tools button,.monthnav b,.now,.days button,.week{white-space:nowrap}
+.tabs button{font-size:min(1em,8vw,26px);padding-inline:0}
+.tools button{font-size:min(1em,5.35vw,24px);padding-inline:0}
+.tools svg{width:1.25em}
+.monthnav{grid-template-columns:clamp(48px,16vw,64px) minmax(0,1fr) clamp(48px,16vw,64px)}
+.monthnav b{font-size:min(1.1em,6.3vw,26px)}
+.monthnav button{font-size:32px}
+.now{font-size:min(1em,6.5vw,24px);line-height:1.28}
+.week{font-size:min(1em,5.6vw,20px)}
+.days button{font-size:min(1.06em,6.9vw,24px);min-height:64px}
+.days button small{font-size:.72em}
+.days button small.long{font-size:.57em}
+.details{overflow-wrap:anywhere}
+main:has(.monthnav) .scene{aspect-ratio:5.5}
+@media(max-width:364px){main{padding-inline:8px;gap:6px}.tabs{gap:2px}.tools{gap:4px}}
+@media(max-width:292px){.tools{grid-template-columns:1fr}.tools button{font-size:min(1em,8vw)}}
+</style>
+<main id="app"></main>
+<script>
+const months=[/*MONTHS*/],app=document.querySelector('main'),min=-25567,max=47846
+const today=()=>Math.floor((Date.now()+25200000)/86400000)
+let day=today(),moon=false,prefs=[0,0,0],selected
+try{prefs=JSON.parse(localStorage.ldv||'[0,0,0]')}catch{}
+function style(){
+ let [bg,fg,t]=[['#fff8e9','#103e35','#e1eadb'],['white','black','#eee'],['black','#ffdf58','#24200c']][prefs[2]]
+ if(moon)[bg,fg,t]=[['#fff5ed','#771d23','#f7dfd0'],['#fffafa','#480c1c','#f9e9ec'],['#130509','#ffdfa1','#37131d']][prefs[2]]
+ document.body.style.cssText='--bg:'+bg+';--fg:'+fg+';--tint:'+t+';--size:'+[20,26,32][prefs[0]]+'px;--font:'+(prefs[1]?'Georgia,serif':'system-ui,sans-serif')
+ document.body.style.cssText+=';--accent:'+(prefs[2]===2?'#ffe080':moon?'#761826':'#811927')
+ document.body.className=prefs[0]?'large':''
+}
+function solar(j){let a=new Date(j*86400000);return [a.getUTCDate(),a.getUTCMonth()+1,a.getUTCFullYear(),false]}
+function lunar(j){let [s,m,y,l]=months.findLast(x=>x[0]<=j);return [j-s+1,m,y,l]}
+function fmt([d,m,y,l]){return d+'/'+m+(l?' nhuận':'')+'/'+y}
+const sun={'1/1':'Tết Dương lịch','30/4':'Ngày Giải phóng miền Nam','1/5':'Quốc tế Lao động','2/9':'Quốc khánh','27/7':'Ngày Thương binh – Liệt sĩ','24/11':'Ngày Văn hóa Việt Nam','8/3':'Quốc tế Phụ nữ','20/10':'Ngày Phụ nữ Việt Nam','20/11':'Ngày Nhà giáo Việt Nam','22/12':'Ngày thành lập Quân đội nhân dân Việt Nam'}
+const am={'1/1':'Tết Nguyên đán','10/3':'Giỗ Tổ Hùng Vương','15/1':'Rằm tháng Giêng','5/5':'Tết Đoan Ngọ','15/7':'Lễ Vu Lan','15/8':'Tết Trung thu','23/12':'Tết ông Công ông Táo'}
+function events(j){return [solar(j),lunar(j)].flatMap(([d,m,y,l],i)=>{
+ let k=d+'/'+m,n=(i?am:sun)[k],off=i?['1/1','10/3'].includes(k):['1/1','30/4','1/5','2/9'].includes(k)||k=='27/7'&&y>=2027||k=='24/11'&&y>=2026
+ return !n||l?[]:[n+(off?' · Được nghỉ':'')]
+})}
+function btn(title,action,on=false){return '<button class="'+(on?'on':'')+'" onclick="'+action+'">'+title+'</button>'}
+const back=btn('‹ Quay lại','home()')
+let mode=0,lastToday=today(),onCalendar=true
+const week=j=>['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ Nhật'][(j+2440588)%7]
+function view(n,j=day){mode=n;home(j)}
+function yearMonths(y){
+ let a=moon?months.filter(x=>x[2]==y):Array.from({length:12},(_,i)=>[Date.UTC(y,i,1)/86400000,i+1,y,false])
+ return a.map(([start,m,y,l])=>({start,m,y,l,end:moon?(months[months.findIndex(x=>x[0]==start)+1]?.[0]??max+1)-1:Date.UTC(y,m,1)/86400000-1})).filter(x=>x.start<=max&&x.end>=min)
+}
+function atYear(y){
+ let [d,m,,l]=moon?lunar(day):solar(day),a=yearMonths(y)
+ let item=a.find(x=>x.m==m&&x.l==l)||a.find(x=>x.m==m)||a[0]
+ return item?Math.max(min,Math.min(item.start+d-1,item.end,max)):null
+}
+let homeY=0
+function position(){return globalThis.scrollY||0}
+function enterSubpage(){
+ stopVoice()
+ if(onCalendar)homeY=position()
+ if(app.style)app.style.minHeight=""
+ onCalendar=false
+}
+function home(j=day){
+ const yPos=onCalendar?position():homeY
+ stopVoice();style();onCalendar=true
+ day=Math.min(max,Math.max(min,j))
+ let [d,m,y,l]=moon?lunar(day):solar(day)
+ let a=yearMonths(y),current=a.find(x=>x.start<=day&&x.end>=day)
+ let now=today(),html='<div class="scene" aria-hidden="true"></div><div class="tabs">'+['Ngày','Tháng','Năm'].map((name,i)=>btn(name,'view('+i+')',mode==i)).join('')+'</div>'
+ if(mode==0)html+='<section><b>'+(day==now?'Hôm nay · ':'')+['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][new Date(day*86400000).getUTCDay()]+'</b><strong>'+d+'</strong><b>Tháng '+m+(l?' nhuận':'')+', '+y+'</b><small>'+(moon?'Dương lịch '+fmt(solar(day)):'Âm lịch '+fmt(lunar(day)))+'</small>'+events(day).map(n=>'<header style="display:block">★ '+n+'</header>').join('')+'</section>'
+ else if(mode==2)html+='<b>Năm '+y+(moon?' · Âm lịch':' · Dương lịch')+'</b>'
+ html+='<div class="tools"><button class="on" aria-label="Đổi sang lịch '+(moon?'dương':'âm')+'" onclick="moon=!moon;home()">⇄ Lịch '+(moon?'âm':'dương')+'</button>'+voiceUI()+'</div>'
+ html+='<div class="nav '+(mode==1?'monthnav':'')+'">'+[-1,1].map(by=>{
+   let t=mode==0?day+by:mode==2?atYear(y+by):by<0?current.start-1:current.end+1
+   let title=mode==1?(by<0?'‹':'›'):by<0?'‹ Trước':'Sau ›'
+   let navLabel=mode==1?' aria-label="Tháng '+(by<0?'trước':'sau')+'"':'' 
+   if(t==null||t<min||t>max)return '<button disabled'+navLabel+'>'+title+'</button>'
+   if(mode==1){
+     let year=(moon?lunar(t):solar(t))[2],item=yearMonths(year).find(x=>x.start<=t&&x.end>=t)
+     t=Math.min(item.end,item.start+d-1)
+   }
+   return '<button'+navLabel+' onclick="home('+t+')">'+title+'</button>'
+ }).join(mode==1?'<b>Tháng '+m+(l?' nhuận<br>':' · ')+y+'</b>':'')+'</div>'
+ if(mode==1){
+   html+='<button class="now" onclick="home(today())">Hôm nay · '+fmt(solar(now))+'<br>Âm lịch · '+fmt(lunar(now))+'</button>' 
+   html+='<div class="week">'+['T2','T3','T4','T5','T6','T7','CN'].map(w=>'<span>'+w+'</span>').join('')+'</div><div class="days">'
+   html+='<span></span>'.repeat((current.start+2440588)%7)
+   for(let k=current.start;k<=current.end;k++){
+     if(k<min||k>max){html+='<span></span>';continue}
+     let desc=(k==now?'Hôm nay, ':'')+(k==day?'Đang chọn, ':'')+week(k)+', dương lịch '+fmt(solar(k))+', âm lịch '+fmt(lunar(k))
+     let other=moon?solar(k):lunar(k)
+     html+='<button data-week="'+week(k)+'" aria-label="'+desc+'" '+(k==now?'aria-current="date" ':'')+'class="'+(k==now?'on':k==day?'chosen':'')+'" onclick="home('+k+')">'+(k-current.start+1)+'<small class="'+(other[0]==1&&other[1]>=10?'long':'')+'">'+other[0]+(other[0]==1?'/'+other[1]:'')+'</small></button>'
+   }
+   html+='</div>'
+   html+='<button class="details" aria-live="polite" onclick="view(0)">'+week(day)+' · '+fmt(solar(day))+'<br>Âm lịch '+fmt(lunar(day))+events(day).map(n=>'<br>★ '+n).join('')+'</button>'
+ }
+ if(mode==2){
+   html+='<select aria-label="Chọn năm" onchange="home(atYear(Number(this.value)))">'+(y==1899?'<option selected disabled>Năm 1899</option>':'')+Array.from({length:201},(_,i)=>1900+i).map(n=>'<option value="'+n+'" '+(n==y?'selected':'')+'>Năm '+n+'</option>').join('')+'</select><div class="years">'
+   for(let item of a){
+     let active=now>=item.start&&now<=item.end
+     html+='<button class="'+(active?'on':item==current?'chosen':'')+'" onclick="view(1,'+Math.min(item.start+d-1,item.end)+')">Tháng '+item.m+(item.l?' nhuận':'')+(active?'<br>Hiện tại':'')+'</button>'
+   }
+   html+='</div>'
+ }
+ html+='<div class="row" '+(mode==1?'style="grid-template-columns:1fr"':'')+'>'+(mode==1?'':btn('◎ Hôm nay','home(today())'))+btn('▣ Chọn ngày','pick()')+'</div>'+btn('☆ Ngày lễ','holidays()')+btn('⚙ Cài đặt','settings()')
+ if(app.style)app.style.minHeight=(yPos+innerHeight)+'px'
+ app.innerHTML=html
+ scrollTo(0,yPos)
+}
+setInterval(()=>{let t=today();if(lastToday!=t){if(day==lastToday)day=t;lastToday=t;if(onCalendar)home()}},10000)
+function holidays(){
+ enterSubpage()
+ let html=back+'<b>Ngày lễ sắp tới</b>'
+ for(let i=0;i<365&&today()+i<=max;i++){
+ let j=today()+i
+ for(let n of events(j))html+=btn(fmt(solar(j))+'<br>'+n+'<br>'+(i?'Còn '+i+' ngày':'Hôm nay'),'view(0,'+j+')')
+ }
+ app.innerHTML=html;scrollTo(0,0)
+}
+function settings(){
+ const pos=onCalendar?0:position()
+ enterSubpage()
+ app.innerHTML=back+'<b>Cài đặt</b><section>Xem trước<b>Thứ Ba · 22/12/2026</b></section>'+[['Vừa','Lớn','Rất lớn'],['Không chân','Có chân'],['Kem · Xanh và đỏ son','Nền trắng','Nền tối · Chữ vàng']].map((group,i)=>'<b>'+['Cỡ chữ','Phông chữ','Màu sắc'][i]+'</b>'+group.map((name,k)=>btn((prefs[i]==k?'✓ ':'')+name,'set('+i+','+k+')',prefs[i]==k)).join('')).join('')+'<p>Nhắc lịch chỉ có trong ứng dụng Android.</p>'
+ scrollTo(0,pos)
+}
+function set(i,k){prefs[i]=k;try{localStorage.ldv=JSON.stringify(prefs)}catch{}style();settings()}
+function pick(){
+ enterSubpage()
+ selected=moon?lunar(day):solar(day)
+ if(selected[2]<1900)selected=[1,1,1900,false]
+ renderPicker()
+}
+function renderPicker(){
+ let [d,m,y,l]=selected
+ let leap=moon&&months.some(x=>x[1]==m&&x[2]==y&&x[3])
+ selected[3]=l=l&&leap
+ let idx=months.findIndex(x=>x[1]==m&&x[2]==y&&x[3]==l)
+ let first=moon?months[idx][0]:Date.UTC(y,m-1,1)/86400000
+ let count=moon?(months[idx+1]?.[0]||max+1)-first:new Date(Date.UTC(y,m,0)).getUTCDate()
+ selected[0]=Math.min(count,d)
+ let j=first+selected[0]-1
+ app.innerHTML=back+'<b>Chọn ngày '+(moon?'âm':'dương')+'</b><div class="pickers">'+[count,12,201].map((n,i)=>'<label>'+['Ngày','Tháng','Năm'][i]+'<select onchange="selected['+i+']=Number(this.value);renderPicker()">'+Array.from({length:n},(_,k)=>k+(i==2?1900:1)).map(x=>'<option '+(x==selected[i]?'selected':'')+'>'+x+'</option>').join('')+'</select></label>').join('')+'</div>'+(leap?btn('Tháng nhuận · '+(l?'Bật':'Tắt'),'selected[3]=!selected[3];renderPicker()',l):'')+(j>max?'Ngoài phạm vi lịch':(moon?'Dương lịch '+fmt(solar(j)):'Âm lịch '+fmt(lunar(j)))+btn('✓ Xác nhận','view(0,'+j+')',true))
+}
+function spoken([d,m,y,l]){return 'ngày '+d+' tháng '+m+(l?' nhuận':'')+' năm '+y}
+function yearInfo(y,am){
+ const all=am?months.filter(x=>x[2]==y):[],extra=all.find(x=>x[3])
+ const n=am?months[months.indexOf(all.at(-1))+1][0]-all[0][0]:(Date.UTC(y+1,0,1)-Date.UTC(y,0,1))/86400000
+ return 'Năm '+y+(am?' âm lịch':' dương lịch')+' có '+n+' ngày. '+(am?(extra?'Có tháng '+extra[1]+' nhuận.':'Không có tháng nhuận.'):(n==366?'Đây là năm nhuận.':'Đây không phải năm nhuận.'))
+}
+function readCalendar(j=day,am=moon,kind=mode){
+ let [d,m,y,l]=(am?lunar:solar)(j)
+ if(kind==2&&y>=1900)return yearInfo(y,am)
+ let a='Âm lịch '+spoken(lunar(j))+'. ',s='Dương lịch '+spoken(solar(j))+'. '
+ let line=(j==today()?'Hôm nay là ':'')+week(j)+'. '+(am?a+s:s+a)+events(j).join('. ')
+ if(kind==1){
+  let item=yearMonths(y).find(x=>x.start<=j&&x.end>=j)
+  line='Tháng '+m+(l?' nhuận':'')+(am?' âm lịch':' dương lịch')+' năm '+y+' có '+(item.end-item.start+1)+' ngày. '+line
+ }
+ return line.trim()
+}
+let utterance=null
+function markVoice(on){
+ const button=document.getElementById?.('speaker')
+ if(button){
+  button.setAttribute('aria-pressed',String(on))
+  button.setAttribute('aria-label',on?'Dừng đọc lịch':'Đọc lịch')
+ }
+}
+function stopVoice(){
+ if(utterance){utterance=null;window.speechSynthesis.cancel()}
+ markVoice(false)
+}
+function toggleVoice(){
+ if(utterance){stopVoice();return}
+ const engine=window.speechSynthesis
+ if(!engine)return
+ const voice=engine.getVoices().find(v=>/^vi(-|_|$)/i.test(v.lang)&&v.localService)
+ if(!voice)return
+ const u=utterance=new SpeechSynthesisUtterance(readCalendar())
+ u.voice=voice
+ u.lang='vi-VN';u.rate=.92
+ u.onend=u.onerror=()=>{if(utterance===u){utterance=null;markVoice(false)}}
+ markVoice(true)
+ try{engine.speak(u)}catch{stopVoice()}
+}
+function voiceUI(){
+ return '<button id="speaker" aria-pressed="false" onclick="toggleVoice()"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5 -5v16l-5 -5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg> Đọc lịch</button>'
+}
+if(typeof window!=='undefined'){window.speechSynthesis?.getVoices();window.addEventListener('pagehide',stopVoice)}
+style();home()
+</script></html>
